@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Angels & Beloved Draw</title>
-<meta name="claude:search" content="A private draw tool for Angels and Beloved, like Secret Santa. The organizer pastes names and gets one personal link per person. Each person opens their own link and taps a button to reveal only their own Beloved. No emails or accounts needed. Runs in the browser.">
+<title>Angel & Child of God Draw</title>
+<meta name="claude:search" content="A private draw tool for Angel and Child of God, like Secret Santa. The organizer pastes names and gets one personal link per person. Each person opens their own link and taps a button to reveal only their own Child of God. No emails or accounts needed. Runs in the browser.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#fbf8f3;--card:#ffffff;--text:#2a2622;--muted:#756d63;--line:#e6dfd3;--accent:#c2562f;--accent-t:#ffffff;--ok:#2f7d4f;
@@ -36,17 +36,17 @@ button.primary{background:var(--accent);color:var(--accent-t);border-color:var(-
 </head>
 <body>
 <main id="reveal" hidden>
-<h1 id="rh">👼 Angels &amp; Beloved</h1>
+<h1 id="rh">👼 Angel &amp; Child of God</h1>
 <div class="card" style="text-align:center;padding:28px 16px">
 <p id="hi" style="font-size:1.15rem;margin:0 0 18px"></p>
-<button class="primary" id="rbtn" style="max-width:280px">Tap to reveal your Beloved</button>
-<div id="rout" hidden><p class="sub" style="margin:0 0 6px">You are the Angel of your Beloved:</p><div id="rname" class="big"></div><p class="hint" style="margin-top:16px">Keep it a secret until the reveal! 🤫</p></div>
+<button class="primary" id="rbtn" style="max-width:280px">Tap to reveal your Child of God</button>
+<div id="rout" hidden><p class="sub" style="margin:0 0 6px">You are the Angel of this Child of God:</p><div id="rname" class="big"></div><p class="hint" style="margin-top:16px">Keep it a secret until the reveal! 🤫</p></div>
 <p class="err" id="rerr" hidden></p>
 </div>
 </main>
 <main id="org">
-<h1>👼 Angels &amp; Beloved</h1>
-<p class="sub">Draw names, then send each person their own private link. They tap it to reveal their Beloved.</p>
+<h1>👼 Angel &amp; Child of God</h1>
+<p class="sub">Draw names, then send each person their own private link. They tap it to reveal their Child of God.</p>
 
 <section id="setup" class="card">
   <label for="names">Participants (one name per line)</label>
@@ -54,7 +54,7 @@ button.primary{background:var(--accent);color:var(--accent-t);border-color:var(-
   <p class="hint" id="count">0 names</p>
   <div style="margin-top:12px">
     <label for="intro">Message (the name is added automatically)</label>
-    <input type="text" id="intro" value="Cell group Angels &amp; Beloved 🎁">
+    <input type="text" id="intro" value="Cell group Angel &amp; Child of God 🎁">
     <p class="hint">Each person gets this line plus their own private link.</p>
   </div>
   <button class="primary" id="draw">Draw names</button>
@@ -67,7 +67,7 @@ button.primary{background:var(--accent);color:var(--accent-t);border-color:var(-
     <button id="redo">Start over</button>
   </div>
   <div class="card" id="list"></div>
-  <p class="hint">Tap WhatsApp or Telegram, choose that person’s chat, and press send. The message holds only a private link, so you won’t see anyone’s Beloved, even if you’re playing too.</p>
+  <p class="hint">Tap WhatsApp or Telegram, choose that person’s chat, and press send. The message holds only a private link, so you won’t see anyone’s assignment, even if you’re playing too.</p>
 </section>
 </main>
 
@@ -116,7 +116,7 @@ button.primary{background:var(--accent);color:var(--accent-t);border-color:var(-
     }catch(e){return null}
   }
   function msg(giver){
-    return $('intro').value.trim()+"\n\nHi "+giver+"! Tap your personal link, then tap “Reveal” to see who your Beloved is:\n"+BASE+"#"+enc(giver,assign[giver])+"\n\nKeep it a secret! 🤫";
+    return $('intro').value.trim()+"\n\nHi "+giver+"! Tap your personal link, then tap “Reveal” to see who your Child of God is:\n"+BASE+"#"+enc(giver,assign[giver])+"\n\nKeep it a secret! 🤫";
   }
   function route(){
     var tok=(location.hash||'').replace(/^#/,'');
