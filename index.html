@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Angels & Beloved Draw</title>
+<meta name="claude:search" content="A private draw tool for Angels and Beloved, like Secret Santa. The organizer pastes names and gets one personal link per person. Each person opens their own link and taps a button to reveal only their own Beloved. No emails or accounts needed. Runs in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf8f3;--card:#ffffff;--text:#2a2622;--muted:#756d63;--line:#e6dfd3;--accent:#c2562f;--accent-t:#ffffff;--ok:#2f7d4f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1a18;--card:#262320;--text:#f1ece4;--muted:#a69d91;--line:#3a352f;--accent:#e2784f;--accent-t:#1c1a18;--ok:#6fcf97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1a18;--card:#262320;--text:#f1ece4;--muted:#a69d91;--line:#3a352f;--accent:#e2784f;--accent-t:#1c1a18;--ok:#6fcf97;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+p.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;margin-bottom:6px;font-size:.95rem}
+textarea,input[type=text]{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:10px;font:inherit}
+textarea{min-height:170px;resize:vertical}
+.hint{color:var(--muted);font-size:.85rem;margin:6px 0 0}
+button,a.btn{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600;width:100%;padding:12px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .nm{flex:1 1 100%;font-weight:600}
+.row.done .nm::after{content:" ✓ sent";color:var(--ok);font-weight:500;font-size:.85rem}
+.err{color:var(--accent);margin:8px 0 0;font-size:.9rem}
+.fallback{width:100%;font-size:.85rem;color:var(--muted);white-space:pre-wrap;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px}
+.big{font-size:2rem;font-weight:700;color:var(--accent);animation:pop .5s ease both;word-break:break-word}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<main id="reveal" hidden>
+<h1 id="rh">👼 Angels &amp; Beloved</h1>
+<div class="card" style="text-align:center;padding:28px 16px">
+<p id="hi" style="font-size:1.15rem;margin:0 0 18px"></p>
+<button class="primary" id="rbtn" style="max-width:280px">Tap to reveal your Beloved</button>
+<div id="rout" hidden><p class="sub" style="margin:0 0 6px">You are the Angel of your Beloved:</p><div id="rname" class="big"></div><p class="hint" style="margin-top:16px">Keep it a secret until the reveal! 🤫</p></div>
+<p class="err" id="rerr" hidden></p>
+</div>
+</main>
+<main id="org">
+<h1>👼 Angels &amp; Beloved</h1>
+<p class="sub">Draw names, then send each person their own private link. They tap it to reveal their Beloved.</p>
+
+<section id="setup" class="card">
+  <label for="names">Participants (one name per line)</label>
+  <textarea id="names" placeholder="Grace&#10;Daniel&#10;Priya&#10;..."></textarea>
+  <p class="hint" id="count">0 names</p>
+  <div style="margin-top:12px">
+    <label for="intro">Message (the name is added automatically)</label>
+    <input type="text" id="intro" value="Cell group Angels &amp; Beloved 🎁">
+    <p class="hint">Each person gets this line plus their own private link.</p>
+  </div>
+  <button class="primary" id="draw">Draw names</button>
+  <p class="err" id="err" hidden></p>
+</section>
+
+<section id="results" hidden>
+  <div class="top">
+    <strong id="rcount"></strong>
+    <button id="redo">Start over</button>
+  </div>
+  <div class="card" id="list"></div>
+  <p class="hint">Tap WhatsApp or Telegram, choose that person’s chat, and press send. The message holds only a private link, so you won’t see anyone’s Beloved, even if you’re playing too.</p>
+</section>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var assign={}; // giver -> receiver (kept in memory only)
+
+  function parse(){
+    var seen={},out=[];
+    $('names').value.split(/\n/).forEach(function(l){
+      var n=l.trim();
+      if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}
+    });
+    return out;
+  }
+  function upd(){var n=parse().length;$('count').textContent=n+(n===1?' name':' names')}
+  $('names').addEventListener('input',upd);
+
+  function shuffle(a){
+    a=a.slice();
+    for(var i=a.length-1;i>0;i--){
+      var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;
+    }
+    return a;
+  }
+  var BASE=location.href.split('#')[0];
+  function hex(u){return Array.prototype.map.call(u,function(x){return ('0'+x.toString(16)).slice(-2)}).join('')}
+  function enc(g,r){
+    var key=crypto.getRandomValues(new Uint8Array(8));
+    var b=new TextEncoder().encode(g+"\n"+r);
+    var x=new Uint8Array(b.length);
+    for(var i=0;i<b.length;i++)x[i]=b[i]^key[i%8];
+    return 'm'+hex(key)+hex(x);
+  }
+  function dec(tok){
+    if(!/^m[0-9a-f]{16}([0-9a-f]{2})+$/.test(tok))return null;
+    try{
+      var h=tok.slice(1),k=[],d=[],i;
+      for(i=0;i<16;i+=2)k.push(parseInt(h.substr(i,2),16));
+      var rest=h.slice(16);
+      for(i=0;i<rest.length;i+=2)d.push(parseInt(rest.substr(i,2),16)^k[(i/2)%8]);
+      var t=new TextDecoder().decode(new Uint8Array(d)),p=t.indexOf("\n");
+      if(p<1)return null;
+      return {g:t.slice(0,p),r:t.slice(p+1)};
+    }catch(e){return null}
+  }
+  function msg(giver){
+    return $('intro').value.trim()+"\n\nHi "+giver+"! Tap your personal link, then tap “Reveal” to see who your Beloved is:\n"+BASE+"#"+enc(giver,assign[giver])+"\n\nKeep it a secret! 🤫";
+  }
+  function route(){
+    var tok=(location.hash||'').replace(/^#/,'');
+    var rv=$('reveal'),og=$('org');
+    if(!tok){rv.hidden=true;og.hidden=false;return}
+    og.hidden=true;rv.hidden=false;
+    var r=dec(tok);
+    $('rout').hidden=true;$('rbtn').hidden=false;$('rerr').hidden=true;
+    if(!r){
+      $('hi').textContent='';$('rbtn').hidden=true;
+      $('rerr').textContent='This link looks incomplete. Please ask your organizer to resend it.';$('rerr').hidden=false;return;
+    }
+    $('hi').textContent='Hi '+r.g+'! 👋';
+    $('rbtn').onclick=function(){
+      $('rname').textContent=r.r;
+      $('rbtn').hidden=true;$('rout').hidden=false;
+    };
+  }
+  window.addEventListener('hashchange',route);
+
+  $('draw').addEventListener('click',function(){
+    var names=parse(),e=$('err');
+    if(names.length<3){e.textContent='Please enter at least 3 different names.';e.hidden=false;return}
+    e.hidden=true;
+    // one big loop: everyone is angel to the next person, so nobody gets themselves
+    var order=shuffle(names);
+    assign={};
+    order.forEach(function(g,i){assign[g]=order[(i+1)%order.length]});
+    render(names);
+    $('setup').hidden=true;$('results').hidden=false;
+  });
+
+  function render(names){
+    var list=$('list');list.textContent='';
+    $('rcount').textContent=names.length+' people drawn';
+    names.forEach(function(g){
+      var row=document.createElement('div');row.className='row';
+      var nm=document.createElement('div');nm.className='nm';nm.textContent=g;row.appendChild(nm);
+
+      function mark(){row.classList.add('done')}
+      var t=function(){return encodeURIComponent(msg(g))};
+
+      var wa=document.createElement('a');wa.className='btn';wa.textContent='WhatsApp';
+      wa.href='https://wa.me/?text='+t();wa.target='_blank';wa.rel='noopener';
+      wa.addEventListener('click',mark);
+
+      var tg=document.createElement('a');tg.className='btn';tg.textContent='Telegram';
+      tg.href='https://t.me/share/url?url=%20&text='+t();tg.target='_blank';tg.rel='noopener';
+      tg.addEventListener('click',mark);
+
+      var cp=document.createElement('button');cp.textContent='Copy';
+      cp.addEventListener('click',function(){
+        mark();
+        var done=function(){cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy'},1500)};
+        try{
+          navigator.clipboard.writeText(msg(g)).then(done,function(){showFb()});
+        }catch(x){showFb()}
+        function showFb(){
+          var f=row.querySelector('.fallback');
+          if(!f){f=document.createElement('div');f.className='fallback';row.appendChild(f)}
+          f.textContent=msg(g);
+        }
+      });
+
+      row.appendChild(wa);row.appendChild(tg);row.appendChild(cp);
+      list.appendChild(row);
+    });
+  }
+
+  $('redo').addEventListener('click',function(){
+    assign={};$('list').textContent='';
+    $('results').hidden=true;$('setup').hidden=false;
+  });
+  upd();route();
+})();
+</script>
+</body>
+</html>
